@@ -31,20 +31,24 @@ export default async function DashboardPage({ searchParams }: {
 
       <PaperPanel className="tape-holes px-6 py-7 sm:px-9">
         <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink/60 pb-3">
-          <h2 className="text-xl font-bold capitalize">{data.label}</h2>
-          <span className="print-label">{data.count} movimientos</span>
+          <h2 className="text-xl font-bold first-letter:uppercase">{data.label}</h2>
+          <span className="print-label">
+            {data.count === 1 ? "1 movimiento" : `${data.count} movimientos`}
+          </span>
         </div>
-        <dl className="grid gap-6 py-7 sm:grid-cols-3">
-          <div><dt className="print-label text-ink/70">Total gastado</dt><dd className="print-number animate-total-reveal mt-2 text-4xl text-stamp">{formatCLP(data.total)}</dd></div>
-          <div><dt className="print-label text-ink/70">Presupuesto</dt><dd className="print-number mt-2 text-3xl">{budget ? formatCLP(budget.amount) : "Sin definir"}</dd></div>
-          <div><dt className="print-label text-ink/70">{budget && budget.remaining < 0 ? "Exceso" : "Disponible"}</dt><dd className="print-number mt-2 text-3xl">{budget ? formatCLP(Math.abs(budget.remaining)) : "—"}</dd></div>
+        <dl className="grid gap-6 py-7 sm:grid-cols-2 xl:grid-cols-4">
+          <div><dt className="print-label text-ink/70">Presupuesto inicial</dt><dd className="print-number mt-2 text-3xl">{budget ? formatCLP(budget.amount) : "Sin definir"}</dd></div>
+          <div><dt className="print-label text-ink/70">Ingresos extra</dt><dd className="print-number mt-2 text-3xl text-machine">{formatCLP(data.extraIncome)}</dd></div>
+          <div><dt className="print-label text-ink/70">Gastado</dt><dd className="print-number animate-total-reveal mt-2 text-3xl text-stamp">{formatCLP(data.total)}</dd></div>
+          <div><dt className="print-label text-ink/70">Disponible</dt><dd className="print-number mt-2 text-3xl">{data.available === null ? "—" : formatCLP(data.available)}</dd></div>
         </dl>
         {budget ? <div className="double-rule pt-4">
           <div role="img" aria-label={`${formatPercent(budget.percentage, 1)} del presupuesto utilizado`} className="h-5 border border-ink/60 bg-tape-dim p-0.5">
             <div className="h-full bg-stamp" style={{ width: `${Math.min(100, budget.percentage)}%` }} />
           </div>
-          <p className="mt-2 text-sm text-ink/80">{formatPercent(budget.percentage, 1)} usado{budget.status === "exceeded" ? " · Llegaste al límite del presupuesto." : budget.status === "warning" ? " · Ya superaste el 80 %." : ""}</p>
-        </div> : <p className="double-rule pt-4 text-sm text-ink/75">Define un presupuesto para ver cuánto te queda del mes.</p>}
+          <p className="mt-2 text-sm text-ink/80">{formatPercent(budget.percentage, 1)} usado{budget.status === "exceeded" ? " · Llegaste al límite del presupuesto." : budget.status === "warning" ? " · Ya superaste el 80 %." : ""}. El presupuesto inicial no cambia con los ingresos extra.</p>
+        </div> : <p className="double-rule pt-4 text-sm text-ink/75">Define un presupuesto para calcular el disponible. Los ingresos extra se registran aparte.</p>}
+        <Link href="/incomes" className="link-print mt-3 inline-flex items-center gap-2 text-sm">Ver ingresos extra <ArrowRight className="size-4" /></Link>
       </PaperPanel>
 
       {data.count === 0 ? <EmptyTape title="La cinta está en blanco." copy="Anota tu primer gasto de este mes. Los totales y las categorías aparecerán aquí."
