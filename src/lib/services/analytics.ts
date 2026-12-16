@@ -15,6 +15,7 @@ import {
   type Period,
 } from "@/lib/date";
 import { listBudgets, type BudgetSummary } from "@/lib/services/budgets";
+import { sumIncomes } from "@/lib/services/incomes";
 import type { PaymentMethodValue } from "@/lib/constants/categories";
 import type { AnalyticsQuery, SimulatorInput } from "@/lib/validators/analytics";
 import { monthRange } from "@/lib/validators/common";
@@ -91,6 +92,10 @@ export type MonthAnalytics = {
   frequent: FrequentExpense[];
   budgets: BudgetSummary[];
   generalBudget: BudgetSummary | null;
+  /** Ingresos extraordinarios del período; no forman parte del presupuesto. */
+  extraIncome: number;
+  /** presupuesto inicial + ingresos extra − gastado. `null` si no hay presupuesto. */
+  available: number | null;
 };
 
 function percent(part: number, total: number): number {
@@ -113,8 +118,16 @@ export async function getMonthAnalytics(
   const { from, to } = monthRange(period.year, period.month);
   const previousRange = monthRange(previousPeriod.year, previousPeriod.month);
 
-  const [aggregate, previous, groupedByCategory, groupedByDate, groupedByMethod, frequentRows, budgets] =
-    await Promise.all([
+  const [
+    aggregate,
+    previous,
+    groupedByCategory,
+    groupedByDate,
+    groupedByMethod,
+    frequentRows,
+    budgets,
+    income,
+  ] = await Promise.all([
       prisma.expense.aggregate({
         where: { userId, date: { gte: from, lte: to } },
         _sum: { amount: true },
@@ -155,10 +168,13 @@ export async function getMonthAnalytics(
         _count: { _all: true },
       }),
       listBudgets(userId, period),
+      sumIncomes(userId, { from, to }),
     ]);
 
   const total = Number(aggregate._sum.amount ?? 0);
   const count = aggregate._count._all;
+  const extraIncome = income.total;
+  const generalBudget = budgets.find((budget) => budget.categoryId === null) ?? null;
 
   const categoryRows = await prisma.category.findMany({
     where: { userId, id: { in: groupedByCategory.map((row) => row.categoryId) } },
@@ -258,7 +274,11 @@ export async function getMonthAnalytics(
     daily,
     frequent,
     budgets,
-    generalBudget: budgets.find((budget) => budget.categoryId === null) ?? null,
+    generalBudget,
+    extraIncome: roundMoney(extraIncome),
+    available: generalBudget
+      ? roundMoney(generalBudget.amount + extraIncome - total)
+      : null,
   };
 }
 
@@ -271,6 +291,10 @@ export type Summary = {
   dailyAverage: number;
   previousTotal: number;
   variationPercentage: number | null;
+  /** Ingresos extraordinarios del período; no forman parte del presupuesto. */
+  extraIncome: number;
+  /** presupuesto inicial + ingresos extra − gastado. `null` si no hay presupuesto. */
+  available: number | null;
   budget: {
     amount: number;
     spent: number;
@@ -301,7 +325,7 @@ export async function getSummary(
   const { from, to } = monthRange(period.year, period.month);
   const previousRange = monthRange(previousPeriod.year, previousPeriod.month);
 
-  const [aggregate, previous, grouped, budgets] = await Promise.all([
+  const [aggregate, previous, grouped, budgets, income] = await Promise.all([
     prisma.expense.aggregate({
       where: { userId, date: { gte: from, lte: to } },
       _sum: { amount: true },
@@ -317,10 +341,12 @@ export async function getSummary(
       _sum: { amount: true },
     }),
     listBudgets(userId, period),
+    sumIncomes(userId, { from, to }),
   ]);
 
   const totalSpent = Number(aggregate._sum.amount ?? 0);
   const expenseCount = aggregate._count._all;
+  const extraIncome = income.total;
   const previousTotal = Number(previous._sum.amount ?? 0);
   const difference = totalSpent - previousTotal;
 
@@ -349,6 +375,10 @@ export async function getSummary(
     previousTotal: roundMoney(previousTotal),
     variationPercentage:
       previousTotal > 0 ? roundOne((difference / previousTotal) * 100) : null,
+    extraIncome: roundMoney(extraIncome),
+    available: generalBudget
+      ? roundMoney(generalBudget.amount + extraIncome - totalSpent)
+      : null,
     budget: generalBudget
       ? {
           amount: generalBudget.amount,

@@ -13,6 +13,7 @@ import {
   Plus,
   ReceiptText,
   Settings,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/dashboard", label: "Inicio", icon: LayoutDashboard },
   { href: "/expenses", label: "Gastos", icon: ReceiptText },
+  { href: "/incomes", label: "Ingresos extra", icon: TrendingUp },
   { href: "/budgets", label: "Presupuestos", icon: Wallet },
   { href: "/categories", label: "Categorías", icon: FolderOpen },
   { href: "/analytics", label: "Analítica", icon: BarChart3 },

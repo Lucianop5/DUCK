@@ -1,7 +1,7 @@
 # Progreso del proyecto
 
 Bitácora de funcionalidades completadas, pendientes y decisiones técnicas.
-Última actualización: 2026-10-23.
+Última actualización: 2026-10-24.
 
 ## Estado por fase
 
@@ -10,7 +10,7 @@ Bitácora de funcionalidades completadas, pendientes y decisiones técnicas.
 | 0 — Repositorio y flujo | ✅ Completada | Repo público recreado, documentación base y flujo con ramas/PR |
 | 1 — Análisis y diseño | ✅ Completada | Modelo de datos, contrato de API, pantallas y ADRs |
 | 2 — Configuración | ✅ Completada | Next.js, shadcn, Prisma, Better Auth, WSL2, Docker y MySQL 8.4 con migración aplicada |
-| 3 — Dominio y API | 🟡 En curso | API `/api/v1` de categorías, gastos y presupuestos implementada y probada sobre MySQL; falta OpenAPI |
+| 3 — Dominio y API | 🟡 En curso | API `/api/v1` de categorías, gastos, ingresos extra y presupuestos implementada y probada sobre MySQL; falta OpenAPI |
 | 4 — Autenticación y UI | 🟡 Implementada, revisión final pendiente | 12 pantallas, shell privado responsive, CRUD conectado y temas; recorridos de navegador comprobados |
 | 5 — Analítica y simulador | 🟡 Implementada, contrato OpenAPI pendiente | Agregaciones mensuales/anuales, resumen LifeDashboard, gráficos y simulación con ajustes por categoría |
 | 6 — Calidad y despliegue | ⬜ Pendiente | CI, Dockerfile y documentación final |
@@ -74,6 +74,17 @@ Bitácora de funcionalidades completadas, pendientes y decisiones técnicas.
   herramientas guardados en commits temáticos; archivos de entorno y estado local excluidos.
 
 ## Revisión inicial de Dependabot
+
+**Ingresos extra (2026-10-24):** nueva tabla `income` con migración
+`20261024040000_add_incomes`, validadores, servicio, CRUD `/api/v1/incomes` con aislamiento
+por usuario y pantallas de alta, edición, eliminación e historial mensual. El dashboard muestra
+por separado presupuesto inicial, ingresos extra, gastado y disponible. Fórmula:
+`disponible = presupuesto inicial + ingresos extra − gastado`; el presupuesto y sus alertas no
+cambian. Sin presupuesto, el disponible queda sin definir. Los ingresos no aparecen en gastos,
+categorías, gráficos ni simulador. Validación: build, typecheck, ESLint, 37 pruebas unitarias
+y 20 de integración MySQL. Edge/Playwright comprobó alta, listado, edición y eliminación;
+dashboard con las cuatro cifras y presupuesto intacto; móvil de 390 px, tema oscuro, sin
+desbordes ni excepciones. Cuenta temporal eliminada.
 
 Los cinco PR se probaron localmente en ramas de trabajo y su integración fue autorizada
 por el autor. #1, #2, #3, #4 y #5 están fusionados.
